@@ -56,3 +56,18 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## Docker
+
+```bash
+cp .env.example .env
+docker compose build
+docker compose run --rm --no-deps api php artisan key:generate --show   # copy the value into APP_KEY in .env
+docker compose up -d
+docker compose exec api php artisan db:seed   # currencies, account types, roles
+```
+
+The API answers on `http://localhost:8000` (`APP_PORT` changes the host port) and MySQL is
+published on `FORWARD_DB_PORT` (3307). Migrations run when the container starts
+(`RUN_MIGRATIONS=false` turns that off). The compose file builds with the dev packages; for a
+production image use `docker build --build-arg INSTALL_DEV=false -t fam-api .`.
