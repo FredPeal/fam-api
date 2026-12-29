@@ -38,6 +38,9 @@ type Account {
     "Display name of the account."
     name: String!
 
+    "Optional code that identifies the account outside Fam, such as a bank account number."
+    code: String
+
     "Optional free text."
     description: String
 
@@ -69,10 +72,29 @@ type Account {
     updated_at: DateTime!
 }
 
+"Link that shares an account with a family."
+type FamilyAccount {
+    "Unique primary key."
+    id: ID!
+
+    "Family the account is shared with."
+    family: Family! @belongsTo
+
+    "Account being shared."
+    account: Account! @belongsTo
+
+    "When the account was shared."
+    created_at: DateTime!
+
+    "When the link was last updated."
+    updated_at: DateTime!
+}
+
 input CreateAccountInput {
     name: String! @rules(apply: ["required", "string", "max:255"])
     account_type: AccountTypeId!
     currency_code: String! @rules(apply: ["required", "string", "exists:currencies,code"])
+    code: String @rules(apply: ["nullable", "string", "max:64"])
     description: String @rules(apply: ["nullable", "string", "max:255"])
     icon: String @rules(apply: ["nullable", "string", "max:255"])
     initial_balance: Float @rules(apply: ["nullable", "numeric", "min:-9999999999999.99", "max:9999999999999.99"])
@@ -82,9 +104,15 @@ input UpdateAccountInput {
     name: String! @rules(apply: ["required", "string", "max:255"])
     account_type: AccountTypeId!
     currency_code: String! @rules(apply: ["required", "string", "exists:currencies,code"])
+    code: String @rules(apply: ["nullable", "string", "max:64"])
     description: String @rules(apply: ["nullable", "string", "max:255"])
     icon: String @rules(apply: ["nullable", "string", "max:255"])
     initial_balance: Float @rules(apply: ["nullable", "numeric", "min:-9999999999999.99", "max:9999999999999.99"])
+}
+
+input CreateFamilyAccountInput {
+    family_id: ID! @rules(apply: ["required", "integer"])
+    account_id: ID! @rules(apply: ["required", "integer"])
 }
 
 extend type Query @guard {
@@ -93,6 +121,10 @@ extend type Query @guard {
 
     "Find an account owned by the authenticated user."
     account(id: ID!): Account! @field(resolver: "AccountsQueries@account")
+
+    "List the accounts shared with a family the authenticated user owns or belongs to."
+    familyAccounts(family_id: ID!): [FamilyAccount!]!
+        @field(resolver: "FamilyAccountsQueries@familyAccounts")
 
     "List the available account types."
     accountTypes: [AccountType!]! @field(resolver: "AccountTypesQueries@accountTypes")
@@ -113,4 +145,12 @@ extend type Mutation @guard {
     "Delete an account owned by the authenticated user."
     deleteAccount(id: ID!): Boolean!
         @field(resolver: "AccountsMutationManagement@delete")
+
+    "Share an account owned by the authenticated user with a family they own or belong to."
+    createFamilyAccount(input: CreateFamilyAccountInput! @spread): FamilyAccount!
+        @field(resolver: "FamilyAccountsMutationManagement@create")
+
+    "Stop sharing an account with a family. Allowed to the family owner and to the account owner."
+    deleteFamilyAccount(id: ID!): Boolean!
+        @field(resolver: "FamilyAccountsMutationManagement@delete")
 }

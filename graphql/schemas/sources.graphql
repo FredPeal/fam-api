@@ -34,7 +34,39 @@ type Source {
     updated_at: DateTime!
 }
 
+input CreateSourceInput {
+    source_type_id: ID! @rules(apply: ["required", "integer", "exists:source_types,id"])
+    name: String! @rules(apply: ["required", "string", "max:255"])
+    icon: String @rules(apply: ["nullable", "string", "max:255"])
+}
+
+input UpdateSourceInput {
+    source_type_id: ID! @rules(apply: ["required", "integer", "exists:source_types,id"])
+    name: String! @rules(apply: ["required", "string", "max:255"])
+    icon: String @rules(apply: ["nullable", "string", "max:255"])
+}
+
 extend type Query @guard {
+    "List the available source types."
+    sourceTypes: [SourceType!]! @field(resolver: "SourceTypesQueries@sourceTypes")
+
     "List the sources owned by the authenticated user."
     sources: [Source!]! @field(resolver: "SourcesQueries@sources")
+
+    "Find a source owned by the authenticated user."
+    source(id: ID!): Source! @field(resolver: "SourcesQueries@source")
+}
+
+extend type Mutation @guard {
+    "Create a source owned by the authenticated user."
+    createSource(input: CreateSourceInput! @spread): Source!
+        @field(resolver: "SourcesMutationManagement@create")
+
+    "Update a source owned by the authenticated user."
+    updateSource(id: ID!, input: UpdateSourceInput! @spread): Source!
+        @field(resolver: "SourcesMutationManagement@update")
+
+    "Delete a source owned by the authenticated user. Its transactions are kept without a source."
+    deleteSource(id: ID!): Boolean!
+        @field(resolver: "SourcesMutationManagement@delete")
 }

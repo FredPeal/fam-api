@@ -49,6 +49,48 @@ type FamilyShareLink {
     updated_at: DateTime!
 }
 
+"Role a user can have inside a family."
+type MemberType {
+    "Unique primary key."
+    id: ID!
+
+    "Machine name: owner, admin or member."
+    name: String!
+
+    "What the role is allowed to do."
+    description: String
+}
+
+"Role that can be given to a member of a family."
+enum AssignableMemberType {
+    ADMIN @enum(value: "admin")
+    MEMBER @enum(value: "member")
+}
+
+"Membership of a user in a family. The family owner is not listed as a member."
+type FamilyMember {
+    "Unique primary key."
+    id: ID!
+
+    "Family the user belongs to."
+    family: Family! @belongsTo
+
+    "User who is a member."
+    user: User! @belongsTo
+
+    "Role of the member in the family."
+    memberType: MemberType! @belongsTo
+
+    "User who invited the member, when still known."
+    invitedBy: User @belongsTo
+
+    "When the user joined the family."
+    created_at: DateTime!
+
+    "When the membership was last updated."
+    updated_at: DateTime!
+}
+
 input CreateFamilyInput {
     name: String! @rules(apply: ["required", "string", "max:255"])
     address: String @rules(apply: ["nullable", "string", "max:255"])
@@ -65,6 +107,13 @@ extend type Query @guard {
 
     "Find a family owned by the authenticated user."
     family(id: ID!): Family! @field(resolver: "FamiliesQueries@family")
+
+    "List the members of a family the authenticated user owns or belongs to."
+    familyMembers(family_id: ID!): [FamilyMember!]!
+        @field(resolver: "FamilyMembersQueries@familyMembers")
+
+    "List the available member types."
+    memberTypes: [MemberType!]! @field(resolver: "MemberTypesQueries@memberTypes")
 }
 
 type Mutation @guard {
@@ -96,4 +145,12 @@ type Mutation @guard {
     acceptFamilyInvitation(
         code: String! @rules(apply: ["required", "string", "max:255"])
     ): Family! @field(resolver: "FamiliesMutationManagement@acceptInvitation")
+
+    "Change the role of a family member. Allowed to the family owner and to its admins."
+    updateFamilyMember(id: ID!, member_type: AssignableMemberType!): FamilyMember!
+        @field(resolver: "FamilyMembersMutationManagement@update")
+
+    "Remove a member from a family. Allowed to the family owner, to its admins and to the member leaving."
+    deleteFamilyMember(id: ID!): Boolean!
+        @field(resolver: "FamilyMembersMutationManagement@delete")
 }

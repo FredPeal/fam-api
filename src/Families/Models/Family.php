@@ -8,6 +8,7 @@ use App\Models\User;
 use Database\Factories\FamilyFactory;
 use Fam\BaseModel;
 use Fam\Categories\Models\Category;
+use Fam\Families\Enums\MemberTypeName;
 use Fam\Families\Observers\FamilyObserver;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[UseFactory(FamilyFactory::class)]
@@ -48,6 +50,29 @@ class Family extends BaseModel
         return $this->belongsToMany(User::class, 'family_members', 'family_id', 'user_id')
             ->withPivot(['member_type_id', 'invited_by'])
             ->withTimestamps();
+    }
+
+    /**
+     * @return HasMany<FamilyMember, $this>
+     */
+    public function familyMembers(): HasMany
+    {
+        return $this->hasMany(FamilyMember::class, 'family_id');
+    }
+
+    /**
+     * Whether the user can manage the members of the family: its owner and its admins.
+     */
+    public function isManagedBy(User $user): bool
+    {
+        if ($this->user_id === $user->id) {
+            return true;
+        }
+
+        return $this->familyMembers()
+            ->where('user_id', $user->id)
+            ->whereHas('memberType', fn (Builder $memberType) => $memberType->where('name', MemberTypeName::Admin->value))
+            ->exists();
     }
 
     /**

@@ -30,6 +30,7 @@ class AccountFactory extends Factory
             'account_type_id' => fn (): int => AccountType::fromEnum(fake()->randomElement(AccountTypeId::cases()))->id,
             'currency_id' => Currency::factory(),
             'name' => fake()->words(2, true).' account',
+            'code' => null,
             'description' => fake()->sentence(),
             'icon' => null,
             'initial_balance' => $initialBalance,

@@ -17,7 +17,7 @@ use GraphQL\Error\Error;
 final class AccountsMutationManagement
 {
     /**
-     * @param  array{name: string, account_type: int, currency_code: string, description?: string|null, icon?: string|null, initial_balance?: float|null}  $args
+     * @param  array{name: string, account_type: int, currency_code: string, code?: string|null, description?: string|null, icon?: string|null, initial_balance?: float|null}  $args
      */
     public function create(mixed $root, array $args): Account
     {
@@ -28,7 +28,7 @@ final class AccountsMutationManagement
     }
 
     /**
-     * @param  array{id: int|string, name: string, account_type: int, currency_code: string, description?: string|null, icon?: string|null, initial_balance?: float|null}  $args
+     * @param  array{id: int|string, name: string, account_type: int, currency_code: string, code?: string|null, description?: string|null, icon?: string|null, initial_balance?: float|null}  $args
      */
     public function update(mixed $root, array $args): Account
     {
@@ -52,7 +52,7 @@ final class AccountsMutationManagement
     }
 
     /**
-     * @param  array{name: string, account_type: int, currency_code: string, description?: string|null, icon?: string|null, initial_balance?: float|null}  $args
+     * @param  array{name: string, account_type: int, currency_code: string, code?: string|null, description?: string|null, icon?: string|null, initial_balance?: float|null}  $args
      */
     private function accountDto(User $user, array $args): AccountDto
     {
@@ -61,6 +61,7 @@ final class AccountsMutationManagement
             name: $args['name'],
             accountTypeId: AccountTypeId::from($args['account_type']),
             currency: Currency::query()->where('code', $args['currency_code'])->firstOrFail(),
+            code: $args['code'] ?? null,
             description: $args['description'] ?? null,
             icon: $args['icon'] ?? null,
             initialBalance: (float) ($args['initial_balance'] ?? 0),

@@ -16,6 +16,7 @@ class Account extends Data
         public string $name,
         public AccountTypeId $accountTypeId,
         public Currency $currency,
+        public ?string $code = null,
         public ?string $description = null,
         public ?string $icon = null,
         public float $initialBalance = 0.0,

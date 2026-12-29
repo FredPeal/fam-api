@@ -31,3 +31,31 @@ extend type Query @guard {
     merchant(id: ID!): Merchant! @field(resolver: "MerchantsQueries@merchant")
 }
 
+
+input CreateMerchantInput {
+    category_id: ID! @rules(apply: ["required", "integer"])
+    name: String! @rules(apply: ["required", "string", "max:255"])
+    code: String @rules(apply: ["nullable", "string", "max:255"])
+    description: String @rules(apply: ["nullable", "string", "max:1000"])
+}
+
+input UpdateMerchantInput {
+    category_id: ID! @rules(apply: ["required", "integer"])
+    name: String! @rules(apply: ["required", "string", "max:255"])
+    code: String @rules(apply: ["nullable", "string", "max:255"])
+    description: String @rules(apply: ["nullable", "string", "max:1000"])
+}
+
+extend type Mutation @guard {
+    "Create a merchant in a category owned by the authenticated user. The code is generated from the name when omitted."
+    createMerchant(input: CreateMerchantInput! @spread): Merchant!
+        @field(resolver: "MerchantsMutationManagement@create")
+
+    "Update a merchant owned by the authenticated user. An omitted code keeps the current one."
+    updateMerchant(id: ID!, input: UpdateMerchantInput! @spread): Merchant!
+        @field(resolver: "MerchantsMutationManagement@update")
+
+    "Delete a merchant owned by the authenticated user. Its transactions are kept without a merchant."
+    deleteMerchant(id: ID!): Boolean!
+        @field(resolver: "MerchantsMutationManagement@delete")
+}

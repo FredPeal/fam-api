@@ -51,6 +51,63 @@ class AccountsMutationManagementTest extends TestCase
         ]);
     }
 
+    public function test_account_code_is_stored_updated_and_cleared(): void
+    {
+        $user = User::factory()->create();
+        Currency::factory()->code('DOP')->create();
+        Sanctum::actingAs($user);
+
+        $created = $this->graphQL(/** @lang GraphQL */ '
+            mutation {
+                createAccount(input: { name: "Main bank", account_type: BANK, currency_code: "DOP", code: "812-345678-9" }) {
+                    id code
+                }
+            }
+        ');
+
+        $created->assertGraphQLErrorFree();
+        $created->assertJsonPath('data.createAccount.code', '812-345678-9');
+        $id = $created->json('data.createAccount.id');
+
+        $updated = $this->graphQL(/** @lang GraphQL */ '
+            mutation ($id: ID!) {
+                updateAccount(id: $id, input: { name: "Main bank", account_type: BANK, currency_code: "DOP", code: "0042" }) {
+                    code
+                }
+            }
+        ', ['id' => $id]);
+
+        $updated->assertGraphQLErrorFree();
+        $updated->assertJsonPath('data.updateAccount.code', '0042');
+
+        $cleared = $this->graphQL(/** @lang GraphQL */ '
+            mutation ($id: ID!) {
+                updateAccount(id: $id, input: { name: "Main bank", account_type: BANK, currency_code: "DOP" }) {
+                    code
+                }
+            }
+        ', ['id' => $id]);
+
+        $cleared->assertGraphQLErrorFree();
+        $cleared->assertJsonPath('data.updateAccount.code', null);
+        $this->assertDatabaseHas('accounts', ['id' => $id, 'user_id' => $user->id, 'code' => null]);
+    }
+
+    public function test_create_account_rejects_a_code_longer_than_64_characters(): void
+    {
+        Currency::factory()->code('DOP')->create();
+        Sanctum::actingAs(User::factory()->create());
+
+        $response = $this->graphQL(/** @lang GraphQL */ '
+            mutation ($code: String) {
+                createAccount(input: { name: "Main bank", account_type: BANK, currency_code: "DOP", code: $code }) { id }
+            }
+        ', ['code' => str_repeat('9', 65)]);
+
+        $response->assertGraphQLValidationError('input.code', 'The input.code field must not be greater than 64 characters.');
+        $this->assertDatabaseCount('accounts', 0);
+    }
+
     public function test_create_account_defaults_balances_to_zero_when_initial_balance_is_omitted(): void
     {
         Currency::factory()->code('USD')->create();

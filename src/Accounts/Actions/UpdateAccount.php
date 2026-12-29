@@ -29,6 +29,7 @@ class UpdateAccount implements ActionInterface
             'account_type_id' => AccountType::fromEnum($this->accountDto->accountTypeId)->id,
             'currency_id' => $this->accountDto->currency->id,
             'name' => $this->accountDto->name,
+            'code' => $this->accountDto->code,
             'description' => $this->accountDto->description,
             'icon' => $this->accountDto->icon,
             'initial_balance' => $this->accountDto->initialBalance,

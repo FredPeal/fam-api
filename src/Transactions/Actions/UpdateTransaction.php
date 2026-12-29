@@ -21,13 +21,18 @@ class UpdateTransaction implements ActionInterface
 
     /**
      * Update the transaction. The previous amount is reverted from the account it was on and the new
-     * amount is applied to the account it is now on, which may be a different one.
+     * amount is applied to the account it is now on, which may be a different one. The new amount
+     * cannot be lower than what is already split among family members.
      */
     #[Override]
     public function execute(array $params): Transaction
     {
         if ($this->transactionDto->amountSigned() === 0.0) {
             throw TransactionException::zeroAmount();
+        }
+
+        if (abs($this->transactionDto->amount) < round((float) $this->transaction->splits()->sum('amount'), 2)) {
+            throw TransactionException::amountBelowSplits();
         }
 
         return DB::transaction(function (): Transaction {

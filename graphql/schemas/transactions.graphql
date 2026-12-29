@@ -57,11 +57,42 @@ type Transaction {
     "Category assigned to the transaction."
     category: Category @belongsTo
 
+    "Parts of the transaction assigned to family members. What is not assigned stays with the owner."
+    splits: [TransactionSplit!]! @hasMany
+
     "When the transaction was created."
     created_at: DateTime!
 
     "When the transaction was last updated."
     updated_at: DateTime!
+}
+
+"Part of a transaction assigned to a family member."
+type TransactionSplit {
+    "Unique primary key."
+    id: ID!
+
+    "Amount assigned to the member, in the transaction currency."
+    amount: Float!
+
+    "Member the amount is assigned to."
+    familyMember: FamilyMember! @belongsTo
+
+    "Transaction being split."
+    transaction: Transaction! @belongsTo
+
+    "When the split was created."
+    created_at: DateTime!
+
+    "When the split was last updated."
+    updated_at: DateTime!
+}
+
+input TransactionSplitInput {
+    "Member of a family the authenticated user owns or belongs to. A member can appear only once."
+    family_member_id: ID! @rules(apply: ["required", "integer"])
+    "Positive amount in the transaction currency."
+    amount: Float! @rules(apply: ["required", "numeric", "min:0.01", "max:9999999999999.99"])
 }
 
 input CreateTransactionInput {
@@ -123,4 +154,13 @@ extend type Mutation @guard {
     "Delete a transaction owned by the authenticated user and revert it from the account balance."
     deleteTransaction(id: ID!): Boolean!
         @field(resolver: "TransactionsMutationManagement@delete")
+
+    """
+    Replace the splits of a transaction owned by the authenticated user. Members left out lose
+    their split and an empty list clears them all. The splits cannot exceed the transaction amount.
+    """
+    setTransactionSplits(
+        id: ID!
+        splits: [TransactionSplitInput!]! @rulesForArray(apply: ["array", "max:50"])
+    ): Transaction! @field(resolver: "TransactionSplitsMutationManagement@set")
 }
