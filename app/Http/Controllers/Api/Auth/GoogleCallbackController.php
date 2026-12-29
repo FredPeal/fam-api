@@ -30,6 +30,8 @@ class GoogleCallbackController extends Controller
             ?? User::query()->where('email', $googleUser->getEmail())->first()
             ?? new User;
 
+        $takesOverUnverifiedAccount = $user->exists && $user->email_verified_at === null;
+
         $user->fill([
             'google_id' => $googleUser->getId(),
             'email' => $googleUser->getEmail(),
@@ -40,11 +42,15 @@ class GoogleCallbackController extends Controller
             'email_verified_at' => now(),
         ]);
 
-        if (! $user->exists) {
+        if (! $user->exists || $takesOverUnverifiedAccount) {
             $user->password = Str::password(40);
         }
 
         $user->save();
+
+        if ($takesOverUnverifiedAccount) {
+            $user->tokens()->delete();
+        }
 
         $plainTextCode = Str::random(64);
 
